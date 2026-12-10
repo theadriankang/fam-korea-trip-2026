@@ -255,7 +255,6 @@ const openItems = [
   { title: "Jeju Airbnb check-in / check-out times", body: "Never confirmed with the host — only informal timings exist (bags dropped ~16:50 on Day 1; pack & check out ~11:45–12:30 on Day 4). Worth messaging the host directly." },
   { title: "Car rental is booked under Mom's name", body: "The Santa Fe SUV (SOCAR/Koro, ₩217,080 paid) was booked under Mom's name, but Adrian is meant to be the driver. Confirm with SOCAR whether Adrian can be added as an additional/primary driver, or whether Mom must be present at pickup." },
   { title: "Gimpo → Seoul Airbnb transfer mode", body: "Still undecided: AREX train vs. taxi for 4 people + luggage on arrival evening, 14 Dec." },
-  { title: "Seogwipo Submarine tour cost", body: "Cost still to-be-confirmed — book the 2:00pm slot in advance (Day 1)." },
   { title: "Everland tickets", body: "Day 6 is a placeholder — no tickets booked yet, cost unknown." },
   { title: "Seoul Days 7, 9, 10 & 11 are not finalized", body: "Marked “direction only” in the planner — costs and exact timings are estimates, not bookings." },
   { title: "Day 12 late-night ICN transfer not booked", body: "AREX stops running too early for the ~22:45–23:00 check-in window needed for CX427 (01:55). A private transfer/taxi needs to be booked, same approach as the Day 1 Changi Hiace." },
@@ -286,7 +285,7 @@ const SEOUL_BOUNDS = { latMin: 37.25, latMax: 37.70, lngMin: 126.75, lngMax: 128
 
 const DAYS = [
 { id:1, region:"jeju", date:"Fri 11 Dec", title:"Arrival — North Jeju &amp; Seogwipo", status:"confirmed",
-  callout:"Built around North Jeju in the morning, then south to Seogwipo for the submarine and tangerine picking. Drive-leg timings are straight-line estimates — treat as rough.",
+  callout:"Built around North Jeju in the morning, then south to Seogwipo for tangerine picking. The submarine missed its advance-booking cutoff, so it's swapped for a Chilseong-ro + Tapdong-ro shopping stroll in Jeju City — no booking needed, and the rest of the day now runs ~10 min earlier than before. Drive-leg timings are straight-line estimates — treat as rough.",
   activities:[
     {time:"06:40", title:"Land at Jeju Int'l Airport", loc:"", cost:"", note:"", lat:33.5113,lng:126.493},
     {time:"08:00", title:"Car rental pickup — Santa Fe SUV", loc:"Jeju Terminal, free shuttle from Gate 5", cost:"", note:"~30 min to collect the car", lat:33.5113,lng:126.493},
@@ -294,14 +293,15 @@ const DAYS = [
     {time:"09:45", title:"Yongduam Rock", loc:"Yongdam-dong", cost:"₩1,000 parking", note:"Dragon-head sea rock, open 24hr, 20 min", lat:33.5146,lng:126.5103},
     {time:"10:20", title:"Samseonghyeol Shrine", loc:"Jeju City", cost:"₩4,000/adult", note:"Jeju's founding-myth site + small museum, 9am–6pm", lat:33.4996,lng:126.5280},
     {time:"11:15", title:"Dongmun Traditional Market", loc:"Jeju City", cost:"~₩10–20k/pax", note:"Lunch + a wander through seafood &amp; tangerine stalls", lat:33.5135,lng:126.5277},
-    {time:"13:30", title:"Oedolgae Rock", loc:"Seohong-dong, Seogwipo", cost:"Free", note:"A solitary 20m sea-stack, short cliffside walk", lat:33.2366,lng:126.5503},
-    {time:"14:00", title:"Seogwipo Submarine tour", loc:"Namseongjung-ro, Seogwipo", cost:"To be confirmed", note:"70 min incl. boat transfer — book the 2pm slot in advance", lat:33.2368,lng:126.5520, tbc:true},
-    {time:"15:30", title:"Bongbong Tangerine Farm", loc:"Namwon-eup, Seogwipo", cost:"₩5,000 + ₩5,000/kg", note:"Picking, unlimited tasting, tangerine-latte café", lat:33.2792,lng:126.6342},
-    {time:"16:50", title:"Bags dropped at the Airbnb", loc:"the Airbnb, Seogwipo", cost:"", note:"Just a quick drop, not the real check-in", lat:33.258268,lng:126.510078},
-    {time:"17:30", title:"Dinner — Daewoojeong or Tam Gung", loc:"Seogwipo", cost:"~₩15,000/pax", note:"Abalone hot pot or black pork BBQ, decide on the day", lat:33.2485,lng:126.5593},
-    {time:"19:00", title:"Cheonjiyeon Waterfall, lit up at night", loc:"Seogwipo", cost:"₩2,000/adult", note:"Open till 10pm, last admission 9:20", lat:33.246944,lng:126.554417},
-    {time:"19:50", title:"Saeyeongyo Bridge &amp; Saeseom islet", loc:"Seogwipo", cost:"Free", note:"Bridge lit 7–10pm in winter — timed to catch it", lat:33.2435,lng:126.5588},
-    {time:"20:30", title:"Back to the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true}
+    {time:"12:40", title:"Chilseong-ro Shopping Street", loc:"Ildo-il-dong, Jeju City", cost:"Free (browsing)", note:"\"The Myeongdong of Jeju\" — replaces the submarine slot, no booking needed", lat:33.5141,lng:126.5235},
+    {time:"13:20", title:"Tapdong-ro &amp; Tapdong Plaza", loc:"Tapdong, Jeju City", cost:"Free", note:"A waterfront stroll, just north of Chilseong-ro", lat:33.5165,lng:126.5186},
+    {time:"14:40", title:"Oedolgae Rock", loc:"Seohong-dong, Seogwipo", cost:"Free", note:"A solitary 20m sea-stack, short cliffside walk", lat:33.2366,lng:126.5503},
+    {time:"15:20", title:"Bongbong Tangerine Farm", loc:"Namwon-eup, Seogwipo", cost:"₩5,000 + ₩5,000/kg", note:"Picking, unlimited tasting, tangerine-latte café", lat:33.2792,lng:126.6342},
+    {time:"16:40", title:"Bags dropped at the Airbnb", loc:"the Airbnb, Seogwipo", cost:"", note:"Just a quick drop, not the real check-in", lat:33.258268,lng:126.510078},
+    {time:"17:20", title:"Dinner — Daewoojeong or Tam Gung", loc:"Seogwipo", cost:"~₩15,000/pax", note:"Abalone hot pot or black pork BBQ, decide on the day", lat:33.2485,lng:126.5593},
+    {time:"18:50", title:"Cheonjiyeon Waterfall, lit up at night", loc:"Seogwipo", cost:"₩2,000/adult", note:"Open till 10pm, last admission 9:20", lat:33.246944,lng:126.554417},
+    {time:"19:40", title:"Saeyeongyo Bridge &amp; Saeseom islet", loc:"Seogwipo", cost:"Free", note:"Bridge lit 7–10pm in winter — timed to catch it", lat:33.2435,lng:126.5588},
+    {time:"20:20", title:"Back to the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true}
   ]
 },
 { id:2, region:"jeju", date:"Sat 12 Dec", title:"East Jeju", status:"confirmed",

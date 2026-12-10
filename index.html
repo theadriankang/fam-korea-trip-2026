@@ -501,13 +501,13 @@ const DAY_COLORS = ['#D98324','#33406E','#5F7A61','#AE4A34','#8C6FB0','#1F7A6C',
 function makeBaseLayers(){
   return {
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19
+      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics &middot; Routing &copy; OSRM', maxZoom: 19
     }),
     labels: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19, opacity: 0.95
     }),
     street: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap, &copy; CARTO', maxZoom: 19, subdomains:'abcd'
+      attribution: '&copy; OpenStreetMap, &copy; CARTO &middot; Routing &copy; OSRM', maxZoom: 19, subdomains:'abcd'
     })
   };
 }
@@ -533,6 +533,30 @@ function pinIcon(color, num){
   return L.divIcon({ html: svg, className: '', iconSize: [30,40], iconAnchor: [15,38], popupAnchor: [0,-34] });
 }
 
+/* Driving-route lookup via the public OSRM demo server. Falls back silently to the
+   straight dashed connector (built in first) if the route can't be fetched — e.g.
+   offline, rate-limited, or a leg that isn't reachable by road (ferry/flight hops). */
+const routeCache = {}; // day.id -> array of [lat,lng] | null (null = use straight fallback)
+
+async function fetchDrivingRoute(day, pts){
+  if (routeCache[day.id] !== undefined) return routeCache[day.id];
+  if (pts.length < 2){ routeCache[day.id] = null; return null; }
+  try {
+    const coordStr = pts.map(p => `${p[1]},${p[0]}`).join(';'); // OSRM wants lng,lat
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=false`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('route http ' + res.status);
+    const data = await res.json();
+    if (data.code !== 'Ok' || !data.routes || !data.routes[0]) throw new Error('no route');
+    const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+    routeCache[day.id] = coords;
+    return coords;
+  } catch(e){
+    routeCache[day.id] = null;
+    return null;
+  }
+}
+
 function buildDayLayer(day, color){
   const group = L.layerGroup();
   const pts = [];
@@ -553,8 +577,16 @@ function buildDayLayer(day, color){
     marker.bindPopup(pop, { className:'' });
     group.addLayer(marker);
   });
+  let fallbackLine = null;
   if (pts.length > 1){
-    group.addLayer(L.polyline(pts, { color, weight: 3, dashArray: '2,9', lineCap:'round', opacity:0.85 }));
+    fallbackLine = L.polyline(pts, { color, weight: 3, dashArray: '2,9', lineCap:'round', opacity:0.85 });
+    group.addLayer(fallbackLine);
+
+    fetchDrivingRoute(day, pts).then(routeCoords=>{
+      if (!routeCoords) return; // no road route found — keep the straight dashed line
+      if (fallbackLine && group.hasLayer(fallbackLine)) group.removeLayer(fallbackLine);
+      group.addLayer(L.polyline(routeCoords, { color, weight: 4, opacity: 0.9, lineCap:'round', lineJoin:'round' }));
+    });
   }
   return group;
 }

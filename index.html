@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jeju &amp; Seoul — Family Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --paper:#FBF6EB; --paper-raised:#FFFDF7; --ink:#262142; --ink-soft:#4a4460;
+    --muted:#8a8270; --line:#E6DAC2; --line-soft:#EFE6D2;
+    --tangerine:#D98324; --tangerine-deep:#B5661A; --tangerine-wash:#FAE6CC;
+    --indigo:#33406E; --indigo-deep:#232946; --indigo-wash:#E3E6F2;
+    --moss:#5F7A61; --moss-wash:#E7EEE3;
+    --rust:#AE4A34; --rust-wash:#F6E2DA;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:'Work Sans',sans-serif;}
+  ::selection{background:var(--tangerine-wash);}
+  h1,h2,h3,.serif{font-family:'Fraunces',serif;}
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  #app{max-width:1120px;margin:0 auto;padding-bottom:70px;}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;overflow:hidden;padding:56px 28px 38px;background:linear-gradient(180deg,#2B2850 0%,#3A3566 42%,#5B5085 72%,#D98324 100%);color:#FBF6EB;}
+  .hero-illustration{position:absolute;inset:0;opacity:.9;}
+  .hero-content{position:relative;z-index:2;}
+  .hero-kicker{font-size:13px;letter-spacing:.02em;color:#F3D9A8;margin-bottom:10px;font-weight:500;}
+  .hero h1{font-size:clamp(34px,5.4vw,58px);font-weight:600;line-height:1.05;margin:0 0 14px;max-width:720px;}
+  .hero h1 em{font-style:italic;font-weight:500;color:#FBCB7A;}
+  .hero-sub{font-size:15.5px;color:#E7DFF2;max-width:520px;line-height:1.6;margin:0 0 26px;}
+  .hero-stub-row{display:flex;flex-wrap:wrap;gap:0;border-top:1px dashed rgba(255,255,255,.35);padding-top:18px;max-width:760px;}
+  .stub{flex:1;min-width:120px;padding:4px 20px 4px 0;border-right:1px dashed rgba(255,255,255,.3);}
+  .stub:last-child{border-right:none;}
+  .stub b{display:block;font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:#fff;}
+  .stub span{font-size:11.5px;color:#D6CCEA;}
+
+  /* ---------- NAV (ticket strip) ---------- */
+  .nav-wrap{position:sticky;top:0;z-index:40;background:var(--paper);padding:14px 20px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;}
+  .ticket-rail{flex-shrink:0;display:flex;gap:8px;}
+  .ticket-scroll-wrap{flex:1;min-width:0;position:relative;}
+  .ticket-scroll-wrap::after{content:"";position:absolute;right:0;top:0;bottom:4px;width:28px;background:linear-gradient(90deg,transparent,var(--paper));pointer-events:none;}
+  .ticket-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;}
+  .ticket-strip::-webkit-scrollbar{height:5px;}
+  .ticket-strip::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+  .ticket{flex-shrink:0;position:relative;border:1px solid var(--line);background:var(--paper-raised);border-radius:10px;padding:8px 14px 7px;cursor:pointer;min-width:58px;text-align:center;}
+  .ticket .d-num{font-family:'Fraunces',serif;font-size:17px;font-weight:600;line-height:1.1;color:var(--ink);}
+  .ticket .d-sub{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+  .ticket.overview{min-width:auto;padding:8px 16px 7px;}
+  .ticket.map{min-width:auto;padding:8px 16px 7px;background:var(--indigo-wash);border-color:var(--indigo);}
+  .ticket.map .d-num{color:var(--indigo-deep);}
+  .ticket.active{background:var(--indigo-deep);border-color:var(--indigo-deep);}
+  .ticket.active .d-num, .ticket.active .d-sub{color:#FBF6EB;}
+  .ticket.region-jeju.active{background:var(--tangerine-deep);border-color:var(--tangerine-deep);}
+  .ticket .notch{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:var(--paper);transform:translateY(-50%);}
+  .ticket .notch.l{left:-4px;}
+  .ticket .notch.r{right:-4px;}
+
+  main{padding:26px 24px 10px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .section-head{display:flex;align-items:baseline;gap:10px;margin:0 0 16px;}
+  .section-head h2{font-size:21px;font-weight:600;margin:0;}
+  .section-head .count{font-size:12.5px;color:var(--muted);}
+
+  /* ---------- OVERVIEW: checklist ---------- */
+  .checklist{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper-raised);margin-bottom:36px;}
+  .check-item{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line-soft);}
+  .check-item:last-child{border-bottom:none;}
+  .check-item .flag-dot{flex-shrink:0;width:9px;height:9px;border-radius:50%;background:var(--rust);margin-top:6px;}
+  .check-item b{display:block;font-size:14px;font-weight:600;margin-bottom:3px;}
+  .check-item p{margin:0;font-size:13px;line-height:1.6;color:var(--ink-soft);}
+
+  /* ---------- VOUCHER CARDS ---------- */
+  .voucher-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:36px;}
+  .voucher{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--paper-raised);padding:20px 22px;}
+  .voucher::before{content:"";position:absolute;left:22px;right:22px;bottom:52px;border-top:1px dashed var(--line);}
+  .voucher .v-tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;margin-bottom:10px;}
+  .v-tag.jeju{background:var(--tangerine-wash);color:var(--tangerine-deep);}
+  .v-tag.seoul{background:var(--indigo-wash);color:var(--indigo-deep);}
+  .voucher h3{font-size:18px;margin:0 0 6px;font-weight:600;}
+  .voucher .v-addr{font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin-bottom:16px;}
+  .voucher .v-foot{display:flex;justify-content:space-between;font-size:12px;padding-top:12px;}
+  .voucher .v-foot div span{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;}
+  .voucher .v-foot div b{font-family:'Fraunces',serif;font-size:14px;font-weight:600;}
+  .voucher .v-note{font-size:12px;color:var(--rust);margin-top:10px;line-height:1.5;}
+
+  /* ---------- FLIGHT PATH ---------- */
+  .flightpath{border:1px solid var(--line);border-radius:16px;background:var(--paper-raised);padding:22px 24px;margin-bottom:36px;}
+  .fp-row{display:grid;grid-template-columns:70px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line-soft);}
+  .fp-row:last-child{border-bottom:none;}
+  .fp-date{font-size:11.5px;color:var(--muted);font-weight:600;}
+  .fp-mid b{display:block;font-size:14.5px;font-weight:600;font-family:'Fraunces',serif;}
+  .fp-mid span{font-size:12px;color:var(--ink-soft);}
+  .fp-time{text-align:right;font-size:12.5px;color:var(--ink-soft);white-space:nowrap;}
+  .fp-time b{font-family:'Fraunces',serif;font-size:14px;color:var(--ink);}
+
+  /* ---------- DAY JOURNAL ---------- */
+  .day-head{margin-bottom:18px;}
+  .day-eyebrow{font-size:12.5px;color:var(--muted);margin-bottom:4px;}
+  .day-head h2{font-size:26px;margin:0 0 6px;font-weight:600;}
+  .day-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+  .badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;}
+  .badge.jeju{background:var(--tangerine-wash);color:var(--tangerine-deep);}
+  .badge.seoul{background:var(--indigo-wash);color:var(--indigo-deep);}
+  .badge.warn{background:var(--rust-wash);color:var(--rust);}
+  .day-note{background:var(--tangerine-wash);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.6;color:#6b4414;margin-bottom:26px;}
+  .day-note.seoul{background:var(--indigo-wash);color:#2a3356;}
+
+  .journal{position:relative;padding-left:48px;}
+  .journal::before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:1px;background:var(--line);}
+  .entry{position:relative;margin-bottom:22px;}
+  .entry .medal{position:absolute;left:-48px;top:0;width:35px;height:35px;border-radius:50%;background:var(--tangerine);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;font-size:14px;border:3px solid var(--paper);}
+  .entry.seoul .medal{background:var(--indigo);}
+  .entry.travel .medal{background:#bcb6a3;}
+  .entry-body{padding-top:4px;}
+  .entry-time{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin-bottom:3px;}
+  .entry-title{font-size:17px;font-weight:600;margin:0 0 6px;font-family:'Fraunces',serif;}
+  .entry-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-soft);background:var(--line-soft);padding:3px 9px;border-radius:999px;}
+  .tag svg{width:11px;height:11px;flex-shrink:0;}
+  .entry-note{font-size:13.5px;line-height:1.6;color:var(--ink-soft);max-width:640px;}
+  .entry-note.tbc{color:var(--rust);}
+
+  /* ---------- MAP ---------- */
+  .map-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:14px;}
+  .map-switch{display:flex;gap:8px;}
+  .map-switch button{border:1px solid var(--line);background:var(--paper-raised);padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
+  .map-switch button.active{background:var(--indigo-deep);color:#fff;border-color:var(--indigo-deep);}
+  .map-switch.basemap button.active{background:var(--tangerine-deep);border-color:var(--tangerine-deep);}
+  .map-wrap{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#EFE9DA;box-shadow:0 10px 30px rgba(38,33,66,.1);margin-bottom:10px;}
+  .map-wrap.small{margin-top:0;}
+  .geo-map{width:100%;height:480px;display:block;background:#dfe6e0;}
+  .geo-map.small{height:300px;}
+  .map-legend{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-top:1px solid var(--line);background:var(--paper-raised);}
+  .leg-row{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);cursor:pointer;background:var(--paper);}
+  .leg-row input{accent-color:var(--indigo);}
+  .swatch{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+  /* Leaflet chrome restyled to match the journal */
+  .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 12px 30px rgba(38,33,66,.22);padding:0;overflow:hidden;}
+  .leaflet-popup-content{margin:0;width:240px !important;}
+  .leaflet-popup-tip{box-shadow:none;}
+  .trip-pop{padding:13px 15px;font-family:'Work Sans',sans-serif;}
+  .trip-pop .tp-day{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+  .trip-pop .tp-title{font-family:'Fraunces',serif;font-size:15px;font-weight:600;margin:0 0 5px;line-height:1.25;}
+  .trip-pop .tp-time{display:inline-block;font-size:11.5px;font-weight:600;color:#fff;background:var(--indigo);padding:2px 8px;border-radius:999px;margin-bottom:6px;}
+  .trip-pop .tp-loc{font-size:12px;color:var(--ink-soft);margin-bottom:3px;}
+  .trip-pop .tp-note{font-size:12px;color:var(--ink-soft);line-height:1.5;}
+  .leaflet-control-zoom{border:1px solid var(--line) !important;box-shadow:0 6px 16px rgba(38,33,66,.12) !important;}
+  .leaflet-control-zoom a{color:var(--ink) !important;}
+  .leaflet-container{font-family:'Work Sans',sans-serif;}
+  .leaflet-control-attribution{background:rgba(251,246,235,.85) !important;font-size:10px !important;}
+
+  footer.site{padding:30px 24px;text-align:center;font-size:12px;color:var(--muted);}
+  @media (max-width:640px){ #leaflet-map{height:380px;} .journal{padding-left:40px;} .entry .medal{left:-40px;width:30px;height:30px;font-size:12.5px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <svg class="hero-illustration" viewBox="0 0 1120 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,260 L0,190 Q120,150 240,185 T480,175 Q600,150 720,190 T960,170 Q1050,150 1120,185 L1120,260 Z" fill="#241F42" opacity="0.55"/>
+      <path d="M0,260 L0,215 Q140,180 300,210 T620,200 Q780,175 920,210 T1120,200 L1120,260 Z" fill="#2E2A52" opacity="0.65"/>
+      <path d="M0,260 L0,238 Q180,215 380,236 T760,228 Q930,212 1120,234 L1120,260 Z" fill="#D98324" opacity="0.5"/>
+      <circle cx="960" cy="60" r="46" fill="#FBCB7A" opacity="0.9"/>
+    </svg>
+    <div class="hero-content">
+      <div class="hero-kicker">10 – 22 December 2026 · Jeju → Seoul</div>
+      <h1>Two cities, four of us,<br><em>one winter in Korea.</em></h1>
+      <p class="hero-sub">Adrian, Mom, Dad and Adriel — a working journal of where we're going, when, and what it costs, from the Jeju tangerine groves to the last night in Hongdae.</p>
+      <div class="hero-stub-row">
+        <div class="stub"><b>13</b><span>days on the road</span></div>
+        <div class="stub"><b>4</b><span>Jeju days</span></div>
+        <div class="stub"><b>8</b><span>Seoul days</span></div>
+        <div class="stub"><b>4</b><span>travelers</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <div class="ticket-rail" id="tabs-left"></div>
+    <div class="ticket-scroll-wrap"><div class="ticket-strip" id="tabs"></div></div>
+  </div>
+
+  <main>
+    <div class="view" id="view-overview"></div>
+    <div class="view" id="view-day"></div>
+  </main>
+
+  <footer class="site">A running journal of the family's Jeju &amp; Seoul trip · synced from the planning notes on 10 Dec 2026 · entries marked <span class="badge warn">needs confirming</span> are still open</footer>
+</div>
+
+<script>
+/* ============== ICONS ============== */
+const ICON_PIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13Z"/><circle cx="12" cy="9" r="2.3"/></svg>`;
+const ICON_COIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.2-2 3-2s3 .9 3 2c0 2.5-6 1.5-6 4 0 1.1 1.2 2 3 2s3-.8 3-2"/></svg>`;
+
+/* ============== DATA ============== */
+const openItems = [
+  { title: "Jeju Airbnb check-in / check-out times", body: "Never confirmed with the host — only informal timings exist (bags dropped ~16:50 on Day 1; pack & check out ~11:45–12:30 on Day 4). Worth messaging the host directly." },
+  { title: "Car rental is booked under Mom's name", body: "The Santa Fe SUV (SOCAR/Koro, ₩217,080 paid) was booked under Mom's name, but Adrian is meant to be the driver. Confirm with SOCAR whether Adrian can be added as an additional/primary driver, or whether Mom must be present at pickup." },
+  { title: "Gimpo → Seoul Airbnb transfer mode", body: "Still undecided: AREX train vs. taxi for 4 people + luggage on arrival evening, 14 Dec." },
+  { title: "Seogwipo Submarine tour cost", body: "Cost still to-be-confirmed — book the 2:00pm slot in advance (Day 1)." },
+  { title: "Everland tickets", body: "Day 6 is a placeholder — no tickets booked yet, cost unknown." },
+  { title: "Seoul Days 7, 9, 10 & 11 are not finalized", body: "Marked “direction only” in the planner — costs and exact timings are estimates, not bookings." },
+  { title: "Day 12 late-night ICN transfer not booked", body: "AREX stops running too early for the ~22:45–23:00 check-in window needed for CX427 (01:55). A private transfer/taxi needs to be booked, same approach as the Day 1 Changi Hiace." },
+  { title: "No flight booking refs recorded here", body: "Flight numbers & times are confirmed against e-tickets, but PNRs aren't listed in the planner — check the actual e-ticket PDFs for those." },
+  { title: "Not covered anywhere yet", body: "Travel insurance, a SIM/roaming plan, and emergency contacts aren't in the planner at all." }
+];
+
+const flights = [
+  { date:"10 Dec", what:"Private transfer", route:"Toa Payoh (home) → Changi T4", time:"17:00", who:"All 4 · Toyota Hiace" },
+  { date:"10 Dec", what:"CX636", route:"Singapore → Hong Kong", time:"20:20 → 00:10", who:"All 4" },
+  { date:"11 Dec", what:"CX5676", route:"Hong Kong → Jeju", time:"02:55 → 06:40", who:"All 4" },
+  { date:"11 Dec", what:"Car pickup", route:"Jeju Terminal", time:"08:00", who:"Santa Fe SUV" },
+  { date:"14 Dec", what:"Car return", route:"Jeju Terminal", time:"14:00", who:"—" },
+  { date:"14 Dec", what:"OZ8952", route:"Jeju → Seoul / Gimpo", time:"14:40 → 15:55", who:"All 4" },
+  { date:"22 Dec", what:"CX427", route:"Seoul (ICN) → Hong Kong", time:"01:55 → 05:00", who:"Mom, Dad, Adriel" },
+  { date:"22 Dec", what:"CX691", route:"Hong Kong → Singapore", time:"07:50 → 11:50", who:"Mom, Dad, Adriel" }
+];
+
+const accommodations = {
+  jeju:{ name:"Jeju Airbnb", tag:"jeju", address:"Seogwipo-si, Jeju-do (exact address kept private)", checkin:"Not confirmed", checkout:"Not confirmed", note:"Needs asking the host — base for all of 11–14 Dec." },
+  seoul:{ name:"Seoul Airbnb", tag:"seoul", address:"Mapo-gu, Seoul — Hongdae area (exact address kept private)", checkin:"After 3:00 PM, 14 Dec", checkout:"Before 11:00 AM, 22 Dec", note:"On the AREX line, a few stops from Gimpo — base for 14–21 Dec." }
+};
+
+const carRental = { vehicle:"Hyundai Santa Fe SUV · SOCAR/Koro", pickup:"11 Dec, 08:00 — Jeju Terminal", ret:"14 Dec, 14:00 — Jeju Terminal", cost:"₩217,080 paid", conf:"on file", flag:"Booked under Mom's name, not Adrian's (the intended driver) — confirm with SOCAR before pickup." };
+
+const JEJU_BOUNDS = { latMin: 33.15, latMax: 33.60, lngMin: 126.08, lngMax: 127.00 };
+const SEOUL_BOUNDS = { latMin: 37.25, latMax: 37.70, lngMin: 126.75, lngMax: 128.15 };
+
+const DAYS = [
+{ id:1, region:"jeju", date:"Fri 11 Dec", title:"Arrival — North Jeju &amp; Seogwipo", status:"confirmed",
+  callout:"Built around North Jeju in the morning, then south to Seogwipo for the submarine and tangerine picking. Drive-leg timings are straight-line estimates — treat as rough.",
+  activities:[
+    {time:"06:40", title:"Land at Jeju Int'l Airport", loc:"", cost:"", note:"", lat:33.5113,lng:126.493},
+    {time:"08:00", title:"Car rental pickup — Santa Fe SUV", loc:"Jeju Terminal, free shuttle from Gate 5", cost:"", note:"~30 min to collect the car", lat:33.5113,lng:126.493},
+    {time:"08:45", title:"Iho Tewoo Beach &amp; the Horse Lighthouses", loc:"Iho-dong", cost:"Free", note:"A quick photo stop — red &amp; white lighthouse, 45 min", lat:33.4958,lng:126.4567},
+    {time:"09:45", title:"Yongduam Rock", loc:"Yongdam-dong", cost:"₩1,000 parking", note:"Dragon-head sea rock, open 24hr, 20 min", lat:33.5146,lng:126.5103},
+    {time:"10:20", title:"Samseonghyeol Shrine", loc:"Jeju City", cost:"₩4,000/adult", note:"Jeju's founding-myth site + small museum, 9am–6pm", lat:33.4996,lng:126.5280},
+    {time:"11:15", title:"Dongmun Traditional Market", loc:"Jeju City", cost:"~₩10–20k/pax", note:"Lunch + a wander through seafood &amp; tangerine stalls", lat:33.5135,lng:126.5277},
+    {time:"13:30", title:"Oedolgae Rock", loc:"Seohong-dong, Seogwipo", cost:"Free", note:"A solitary 20m sea-stack, short cliffside walk", lat:33.2366,lng:126.5503},
+    {time:"14:00", title:"Seogwipo Submarine tour", loc:"Namseongjung-ro, Seogwipo", cost:"To be confirmed", note:"70 min incl. boat transfer — book the 2pm slot in advance", lat:33.2368,lng:126.5520, tbc:true},
+    {time:"15:30", title:"Bongbong Tangerine Farm", loc:"Namwon-eup, Seogwipo", cost:"₩5,000 + ₩5,000/kg", note:"Picking, unlimited tasting, tangerine-latte café", lat:33.2792,lng:126.6342},
+    {time:"16:50", title:"Bags dropped at the Airbnb", loc:"the Airbnb, Seogwipo", cost:"", note:"Just a quick drop, not the real check-in", lat:33.258268,lng:126.510078},
+    {time:"17:30", title:"Dinner — Daewoojeong or Tam Gung", loc:"Seogwipo", cost:"~₩15,000/pax", note:"Abalone hot pot or black pork BBQ, decide on the day", lat:33.2485,lng:126.5593},
+    {time:"19:00", title:"Cheonjiyeon Waterfall, lit up at night", loc:"Seogwipo", cost:"₩2,000/adult", note:"Open till 10pm, last admission 9:20", lat:33.246944,lng:126.554417},
+    {time:"19:50", title:"Saeyeongyo Bridge &amp; Saeseom islet", loc:"Seogwipo", cost:"Free", note:"Bridge lit 7–10pm in winter — timed to catch it", lat:33.2435,lng:126.5588},
+    {time:"20:30", title:"Back to the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true}
+  ]
+},
+{ id:2, region:"jeju", date:"Sat 12 Dec", title:"East Jeju", status:"confirmed",
+  callout:"Set on the Saturday deliberately — Umutgae Ilbeonji, the lunch spot, is closed Sundays. The waterfall walk that used to crowd this day moved to Day 4, so Seongeup, Manjanggul and Snoopy Garden breathe a little more.",
+  activities:[
+    {time:"07:00", title:"Depart the Airbnb", loc:"the Airbnb", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true},
+    {time:"07:10", title:"Breakfast — Negeori Sikdang", loc:"Seomun-ro, Seogwipo", cost:"~₩15,000/pax", note:"Galchi-gui &amp; galchi soup, the local cutlassfish specialty", lat:33.2485302,lng:126.5593236},
+    {time:"08:45", title:"Seongeup Folk Village", loc:"Pyoseon-myeon", cost:"Free", note:"A living thatched-house village, self-paced", lat:33.3856736,lng:126.8014635},
+    {time:"10:45", title:"Seopjikoji", loc:"Seongsan-eup", cost:"Free", note:"Coastal trail to the lighthouse, Ilchulbong views", lat:33.4242095,lng:126.931111},
+    {time:"11:55", title:"Lunch — Umutgae Ilbeonji", loc:"Ilchul-ro, Seongsan-eup", cost:"~₩10–20k/pax", note:"Seafood tteokbokki &amp; abalone porridge · backup: Woorideul Guksu", lat:33.4631283,lng:126.9352404},
+    {time:"13:05", title:"Seongsan Ilchulbong crater hike", loc:"Seongsan-eup", cost:"₩5,000/adult", note:"UNESCO volcanic crater, ~20–30 min to the summit", lat:33.458056,lng:126.9425},
+    {time:"15:15", title:"Manjanggul Lava Tube", loc:"Gujwa-eup", cost:"₩4,000/adult", note:"Given real time now, not rushed", lat:33.5281972,lng:126.7717618},
+    {time:"16:40", title:"Snoopy Garden", loc:"Gujwa-eup", cost:"₩19,000/adult", note:"Last entry 6pm", lat:33.4441972,lng:126.7783058},
+    {time:"19:30", title:"Dinner — Nammae-ne Wanggalchi or Sambo Sikdang", loc:"Near Olle Market, Seogwipo", cost:"~₩15–20k/pax", note:"Galchi-jorim, two options 400m apart", lat:33.2476846,lng:126.559189},
+    {time:"20:45", title:"Back to the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true}
+  ]
+},
+{ id:3, region:"jeju", date:"Sun 13 Dec", title:"West Jeju", status:"confirmed",
+  callout:"O'sulloc was swapped for 9.81 Park's go-karts. Yongmeori Coast is tide-dependent — re-check the tide table on the morning of the 13th; if it's closed, a roadside photo stop is the fallback.",
+  activities:[
+    {time:"08:00", title:"Depart the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true},
+    {time:"08:10", title:"Yakcheonsa Temple", loc:"Hawon-dong, Seogwipo", cost:"Free", note:"A giant Buddha hall and a quiet pond", lat:33.2461544,lng:126.4494597},
+    {time:"09:00", title:"Sanbangsan &amp; Yongmeori Coast", loc:"Sagye-ri, Andeok-myeon", cost:"₩2,500/adult combined", note:"Walk the coast only if the tide allows", lat:33.2410682,lng:126.3134467, tbc:true},
+    {time:"09:35", title:"Sanbangsan Bomunsa Temple", loc:"Andeok-myeon", cost:"Small fee, TBC", note:"A smaller second temple next door, zodiac figures &amp; a cave", lat:33.2415,lng:126.3140, tbc:true},
+    {time:"10:00", title:"Lunch — Ttungbo Ajeossi", loc:"Hangyeong-myeon", cost:"~₩12,000/pax", note:"Galchi-gui, mackerel stew, seaweed soup — a taxi-driver favorite", lat:33.3306389,lng:126.2554594},
+    {time:"11:15", title:"Camellia Hill", loc:"Andeok-myeon", cost:"₩12,000/adult", note:"6,000+ camellia trees — a walk to digest lunch", lat:33.2898073,lng:126.368298},
+    {time:"12:35", title:"9.81 Park go-kart racing", loc:"Aewol-eup", cost:"~₩34,500/adult", note:"1hr racing + 1hr indoor play, book via Klook/Pelago", lat:33.4201,lng:126.3611},
+    {time:"14:55", title:"Hallim Park", loc:"Hallim-eup", cost:"₩15,000/adult", note:"Botanical garden + lava caves, last tickets 4:30pm", lat:33.3895279,lng:126.2392884},
+    {time:"16:10", title:"Hyeopjae &amp; Geumneung Beach", loc:"Hallim-eup", cost:"Free", note:"A drive-by, parked right next to the sand", lat:33.3942945,lng:126.2398813},
+    {time:"16:45", title:"Sinchang Windmill Coastal Road", loc:"Hangyeong-myeon", cost:"Free", note:"A quick roadside photo with the turbines behind", lat:33.3387,lng:126.1934},
+    {time:"17:10", title:"Suwolbong Peak at sunset", loc:"Hangyeong-myeon (Gosan)", cost:"Free", note:"Sunset ~17:35–17:45 in mid-December", lat:33.2948374,lng:126.1625985},
+    {time:"18:30", title:"Dinner — Heukdwaeji BBQ", loc:"Near Olle Market, Seogwipo", cost:"~₩88,000/4 pax", note:"Black pork, with a free hanwoo starter — bookings recommended", lat:33.2480,lng:126.5612},
+    {time:"19:30", title:"A stroll through Seogwipo Maeil Olle Market", loc:"Seogwipo", cost:"Free entry", note:"Mandarin mochi, black pork skewers", lat:33.2487163,lng:126.5640617},
+    {time:"20:15", title:"Back to the Airbnb", loc:"", cost:"", note:"", lat:33.258268,lng:126.510078, travel:true}
+  ]
+},
+{ id:4, region:"jeju", date:"Mon 14 Dec", title:"Departure — a chill half-day", status:"confirmed",
+  callout:"Deliberately easy before the Seoul flight. The waterfall and craft street moved here from Day 2 — both are minutes from the Airbnb. The car must be back at Jeju Terminal by 2pm.",
+  activities:[
+    {time:"08:45", title:"Depart the Airbnb", loc:"", cost:"", note:"No rush today", lat:33.258268,lng:126.510078, travel:true},
+    {time:"09:00", title:"Jeongbang Waterfall", loc:"Chilsimni-ro, Seogwipo", cost:"₩2,000/adult", note:"The only waterfall in Korea that drops straight into the sea", lat:33.2448567,lng:126.5715794},
+    {time:"09:35", title:"Lee Jung-seop Street", loc:"Seogwi-dong, Seogwipo", cost:"Free", note:"Craft shops, sculptures, a small museum", lat:33.2448955,lng:126.5644569},
+    {time:"10:25", title:"Brunch at the Olle Market", loc:"Seogwipo Maeil Olle Market", cost:"~₩10–20k/pax", note:"Fallback: Noodle Seogwipo, for the potato dumplings", lat:33.2487163,lng:126.5640617},
+    {time:"11:45", title:"Pack up &amp; check out", loc:"the Airbnb", cost:"", note:"", lat:33.258268,lng:126.510078},
+    {time:"13:00", title:"Leave for the airport", loc:"", cost:"", note:"~45–50 min drive — the latest safe departure", lat:33.3,lng:126.52, travel:true},
+    {time:"14:00", title:"Car rental drop-off", loc:"Jeju Terminal", cost:"", note:"A built-in 45 min buffer", lat:33.5113,lng:126.493},
+    {time:"14:40", title:"Flight OZ8952 to Gimpo", loc:"", cost:"", note:"Lands 15:55", lat:33.5113,lng:126.493}
+  ]
+},
+{ id:5, region:"seoul", date:"Mon 14 Dec", title:"Arrival in Seoul", status:"confirmed",
+  callout:"A domestic flight — baggage claim only, no immigration. No car on this leg. Sunset is ~17:25, so tonight is just settling in and dinner nearby.",
+  activities:[
+    {time:"15:55", title:"Land at Gimpo", loc:"Domestic arrival, baggage claim only", cost:"", note:"", lat:37.5583,lng:126.7906},
+    {time:"~16:15", title:"Transfer to the Seoul Airbnb", loc:"the Airbnb, Mapo-gu", cost:"TBC — AREX or taxi", note:"4 people + luggage — mode still undecided", lat:37.5563,lng:126.9219, tbc:true},
+    {time:"Evening", title:"Check in, settle in, dinner nearby", loc:"Mapo-gu / Hongdae", cost:"", note:"Check-in opens 3pm — already clear by arrival", lat:37.5563,lng:126.9219}
+  ]
+},
+{ id:6, region:"seoul", date:"Tue 15 Dec", title:"Everland", status:"generic",
+  callout:"A weekday on purpose — Everland's Christmas Fantasy festival draws worse queues on weekends. Also leaves a rest day before Vivaldi Park on the 17th.",
+  activities:[
+    {time:"Full day", title:"Everland — Christmas Fantasy festival", loc:"Yongin, Gyeonggi-do", cost:"To be booked", note:"Rides, snow activities, a parade, nightly fireworks", lat:37.2941,lng:127.2025, tbc:true}
+  ]
+},
+{ id:7, region:"seoul", date:"Wed 16 Dec", title:"Jongno's historic core", status:"generic",
+  callout:"Everything here is walkable or a short subway ride within the Gyeongbokgung/Anguk pocket. Ends at Gwanghwamun for the market and the Seoul Light display (runs 11 Dec–10 Jan).",
+  activities:[
+    {time:"Morning", title:"Tongin Market — the brass-coin lunchbox", loc:"Seochon, Jongno-gu", cost:"~₩5,000/pax", note:"", lat:37.5756,lng:126.9688},
+    {time:"Midday", title:"Gyeongbokgung Palace", loc:"Sejongno, Jongno-gu", cost:"₩3,000/adult", note:"Grounds + the changing-of-the-guard ceremony", lat:37.5796,lng:126.9770},
+    {time:"Afternoon", title:"Bukchon Hanok Village", loc:"Samcheong-dong, Jongno-gu", cost:"Free", note:"A photo walk through the eight viewpoints", lat:37.5826,lng:126.9831},
+    {time:"Evening", title:"Gwanghwamun Square", loc:"Jongno-gu", cost:"Free", note:"The market, plus Seoul Light Gwanghwamun", lat:37.5724,lng:126.9767}
+  ]
+},
+{ id:8, region:"seoul", date:"Thu 17 Dec", title:"Vivaldi Park — booked", status:"confirmed",
+  callout:"Booked via Klook by Mom. Adrian &amp; Adriel are on the snowboard beginner package; Mom &amp; Dad on snow-play. Same shuttle both ways — nothing else goes on this day.",
+  activities:[
+    {time:"AM, TBC", title:"Shuttle pickup, round trip", loc:"Seoul pickup point — check the voucher", cost:"S$233.08 total, paid", note:"", lat:37.5563,lng:126.9219, tbc:true},
+    {time:"Day", title:"Adrian &amp; Adriel — snowboard beginner lesson", loc:"Vivaldi Park, Hongcheon", cost:"Included", note:"Suit, gear, goggles &amp; helmet included", lat:37.6557,lng:128.0192},
+    {time:"Day", title:"Mom &amp; Dad — Snowyland snow-play", loc:"Vivaldi Park, Hongcheon", cost:"Included", note:"Sledding, snow tubing and the rest", lat:37.6557,lng:128.0192},
+    {time:"PM, TBC", title:"Shuttle back to Seoul", loc:"", cost:"", note:"", lat:37.5563,lng:126.9219, tbc:true}
+  ]
+},
+{ id:9, region:"seoul", date:"Fri 18 Dec", title:"Insadong to Myeongdong", status:"generic",
+  callout:"Craft-browsing earlier, modern shopping later — the two areas are nine minutes apart by subway. Hongdae itself isn't a separate day; it's already covered on arrival night.",
+  activities:[
+    {time:"Morning", title:"Insadong — tea houses, craft &amp; antique browsing", loc:"Jongno-gu", cost:"Varies", note:"", lat:37.5740,lng:126.9850},
+    {time:"Afternoon", title:"Ikseon-dong — hanok cafés", loc:"Jongno-gu", cost:"Varies", note:"", lat:37.5726,lng:126.9896},
+    {time:"Evening", title:"Myeongdong — shopping, street food, dinner", loc:"Jung-gu", cost:"Varies", note:"Lotte &amp; Shinsegae's Christmas lights, Myeongdong Cathedral", lat:37.5636,lng:126.9850}
+  ]
+},
+{ id:10, region:"seoul", date:"Sat 19 Dec", title:"Dongdaemun corridor", status:"generic",
+  callout:"Kept on the weekend on purpose — the Dongmyo flea market opens earlier Saturdays. Time it to wrap near dusk for Seoul Light DDP (main shows run 17–31 Dec).",
+  activities:[
+    {time:"Morning", title:"Gwangjang Market — street food", loc:"Jongno-gu", cost:"~₩10–20k/pax", note:"Bindaetteok, mayak gimbap", lat:37.5703,lng:126.9992},
+    {time:"Afternoon", title:"Dongmyo Flea Market", loc:"Jongno-gu", cost:"Free", note:"Opens 10am on Saturdays", lat:37.5726,lng:127.0160},
+    {time:"Dusk", title:"DDP — architecture &amp; Seoul Light", loc:"Dongdaemun, Jung-gu", cost:"Free, exhibits may charge", note:"", lat:37.5665,lng:127.0092}
+  ]
+},
+{ id:11, region:"seoul", date:"Sun 20 Dec", title:"Garosu-gil &amp; Apgujeong", status:"generic",
+  callout:"A boutique shopping street handles weekend crowds better than a queue-heavy attraction would. Seongsu-dong is left as an optional add-on if there's energy left.",
+  activities:[
+    {time:"Afternoon", title:"Garosu-gil — tree-lined boutiques &amp; cafés", loc:"Sinsa-dong, Gangnam-gu", cost:"Varies", note:"", lat:37.5202,lng:127.0229},
+    {time:"Late afternoon", title:"Apgujeong Rodeo &amp; K-Star Road", loc:"Gangnam-gu", cost:"Varies", note:"Galleria department store nearby", lat:37.5272,lng:127.0396},
+    {time:"Optional", title:"Seongsu-dong — pop-ups &amp; Seoul Forest", loc:"Seongdong-gu", cost:"Varies", note:"If time and energy allow", lat:37.5446,lng:127.0559}
+  ]
+},
+{ id:12, region:"seoul", date:"Mon 21 Dec", title:"The last night", status:"generic",
+  callout:"A hard buffer: CX427 departs at 01:55, so Mom, Dad and Adriel need to be inside ICN by ~22:45–23:00. AREX stops too early for that — a private transfer still needs booking. Working backward, the day's last activity has to wrap by ~7–7:30pm.",
+  activities:[
+    {time:"Daytime", title:"Last full day — plans still open", loc:"", cost:"", note:"Must wrap by ~19:00–19:30", lat:37.5563,lng:126.9219, tbc:true},
+    {time:"~21:00", title:"Transfer departs the Airbnb for ICN", loc:"Mapo-gu → ICN", cost:"Not yet booked", note:"", lat:37.5563,lng:126.9219, tbc:true},
+    {time:"~22:45", title:"Arrive at ICN, check in", loc:"", cost:"", note:"", lat:37.4602,lng:126.4407}
+  ]
+},
+{ id:13, region:"seoul", date:"Tue 22 Dec", title:"Family flies home", status:"confirmed",
+  callout:"",
+  activities:[
+    {time:"01:55", title:"CX427 — Seoul to Hong Kong", loc:"", cost:"", note:"", lat:37.4602,lng:126.4407},
+    {time:"07:50", title:"CX691 — Hong Kong to Singapore", loc:"", cost:"", note:"Lands 11:50", lat:37.4602,lng:126.4407},
+    {time:"—", title:"Adrian's Winter School begins", loc:"", cost:"", note:"He stays on in Korea past this point", lat:37.5796,lng:126.9770}
+  ]
+}
+];
+
+/* ============== RENDER ============== */
+const tabsEl = document.getElementById('tabs');
+const tabsLeft = document.getElementById('tabs-left');
+const viewOverview = document.getElementById('view-overview');
+const viewDay = document.getElementById('view-day');
+
+function buildTabs(){
+  tabsLeft.innerHTML = `<div class="ticket overview" data-tab="overview"><span class="notch l"></span><span class="notch r"></span><div class="d-num">Journal</div><div class="d-sub">overview &amp; map</div></div>`;
+
+  let html = '';
+  DAYS.forEach(d=>{
+    const wk = d.date.split(' ')[0];
+    html += `<div class="ticket region-${d.region}" data-tab="day-${d.id}"><span class="notch l"></span><span class="notch r"></span><div class="d-num">D${d.id}</div><div class="d-sub">${wk}</div></div>`;
+  });
+  tabsEl.innerHTML = html;
+
+  [tabsLeft, tabsEl].forEach(container=>{
+    container.querySelectorAll('.ticket').forEach(btn=>{
+      btn.addEventListener('click', ()=>selectTab(btn.dataset.tab));
+    });
+  });
+}
+
+function renderOverview(){
+  let html = '';
+
+  html += `<div class="section-head"><h2>Before we fly — still to confirm</h2><span class="count">${openItems.length} open items</span></div>`;
+  html += `<div class="checklist">`;
+  openItems.forEach(o=>{
+    html += `<div class="check-item"><div class="flag-dot"></div><div><b>${o.title}</b><p>${o.body}</p></div></div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="section-head"><h2>The route, mapped</h2></div>`;
+  html += `<div class="map-toolbar">
+      <div class="map-switch region">
+        <button class="ov-region-btn active" data-region="jeju">Jeju · Days 1–4</button>
+        <button class="ov-region-btn" data-region="seoul">Seoul region · Days 5–13</button>
+      </div>
+      <div class="map-switch basemap">
+        <button class="ov-basemap-btn active" data-base="sat">Satellite</button>
+        <button class="ov-basemap-btn" data-base="street">Streets</button>
+      </div>
+    </div>
+    <div class="map-wrap"><div id="overview-map" class="geo-map"></div></div>
+    <div class="map-legend" id="overview-map-legend" style="margin-bottom:36px;border:1px solid var(--line);border-top:none;border-radius:0 0 14px 14px;"></div>`;
+
+  html += `<div class="section-head"><h2>Where we're staying</h2></div>`;
+  html += `<div class="voucher-row">`;
+  [accommodations.jeju, accommodations.seoul].forEach(a=>{
+    html += `<div class="voucher"><span class="v-tag ${a.tag}">${a.tag==='jeju'?'Jeju · 11–14 Dec':'Seoul · 14–22 Dec'}</span>
+      <h3>${a.name}</h3><div class="v-addr">${a.address}</div>
+      <div class="v-foot"><div><span>Check-in</span><b>${a.checkin}</b></div><div><span>Check-out</span><b>${a.checkout}</b></div></div>
+      ${a.note?`<div class="v-note" style="color:var(--ink-soft);">${a.note}</div>`:''}</div>`;
+  });
+  html += `<div class="voucher"><span class="v-tag jeju">Jeju · car rental</span>
+    <h3>${carRental.vehicle}</h3>
+    <div class="v-addr">Conf. ${carRental.conf} · ${carRental.cost}</div>
+    <div class="v-foot"><div><span>Pickup</span><b>${carRental.pickup.split(' — ')[0]}</b></div><div><span>Return</span><b>${carRental.ret.split(' — ')[0]}</b></div></div>
+    <div class="v-note">${carRental.flag}</div></div>`;
+  html += `</div>`;
+
+  html += `<div class="section-head"><h2>The flight path</h2></div>`;
+  html += `<div class="flightpath">`;
+  flights.forEach(f=>{
+    html += `<div class="fp-row"><div class="fp-date">${f.date}</div><div class="fp-mid"><b>${f.what}</b><span>${f.route}</span></div><div class="fp-time"><b>${f.time}</b><br>${f.who}</div></div>`;
+  });
+  html += `</div>`;
+
+  viewOverview.innerHTML = html;
+
+  document.querySelectorAll('.ov-region-btn').forEach(b=>b.addEventListener('click', ()=>setOverviewRegion(b.dataset.region)));
+  document.querySelectorAll('.ov-basemap-btn').forEach(b=>b.addEventListener('click', ()=>setOverviewBasemap(b.dataset.base)));
+  mountOverviewMap();
+}
+
+function renderDay(day){
+  let html = `<div class="day-head"><div class="day-eyebrow">${day.date}</div>
+    <h2>Day ${day.id} — ${day.title}</h2>
+    <div class="day-badges"><span class="badge ${day.region}">${day.region === 'jeju' ? 'Jeju' : 'Seoul'}</span>${day.status==='generic'?'<span class="badge warn">direction only — not finalized</span>':''}</div></div>`;
+  if (day.callout){
+    html += `<div class="day-note${day.region==='seoul'?' seoul':''}">${day.callout}</div>`;
+  }
+
+  const hasPins = day.activities.some(a=>a.lat);
+  if (hasPins){
+    html += `<div class="map-toolbar" style="margin-bottom:10px;">
+        <div class="section-head" style="margin:0;"><h2 style="font-size:16px;">Today's route</h2></div>
+        <div class="map-switch basemap">
+          <button class="day-basemap-btn active" data-base="sat">Satellite</button>
+          <button class="day-basemap-btn" data-base="street">Streets</button>
+        </div>
+      </div>
+      <div class="map-wrap small"><div id="day-map" class="geo-map small"></div></div>`;
+  }
+
+  html += `<div class="journal">`;
+  day.activities.forEach((a,i)=>{
+    html += `<div class="entry ${day.region}${a.travel?' travel':''}">
+      <div class="medal">${a.travel ? '→' : (i+1)}</div>
+      <div class="entry-body">
+        <div class="entry-time">${a.time}</div>
+        <div class="entry-title">${a.title}</div>
+        <div class="entry-tags">${a.loc?`<span class="tag">${ICON_PIN}${a.loc}</span>`:''}${a.cost?`<span class="tag">${ICON_COIN}${a.cost}</span>`:''}</div>
+        ${a.note?`<div class="entry-note${a.tbc?' tbc':''}">${a.note}</div>`:''}
+      </div></div>`;
+  });
+  html += `</div>`;
+  viewDay.innerHTML = html;
+
+  if (hasPins){
+    const colorIdx = DAYS.findIndex(d=>d.id===day.id);
+    document.querySelectorAll('.day-basemap-btn').forEach(b=>b.addEventListener('click', ()=>setDayBasemap(b.dataset.base)));
+    mountDayMap(day, DAY_COLORS[colorIdx % DAY_COLORS.length]);
+  }
+}
+
+/* ---- Map engine (real satellite imagery via Leaflet, reused by Overview + each day) ---- */
+const DAY_COLORS = ['#D98324','#33406E','#5F7A61','#AE4A34','#8C6FB0','#1F7A6C','#B5661A','#4A6FA5','#946846','#3F7D54','#A3542E','#5A5470','#7A7560'];
+
+function makeBaseLayers(){
+  return {
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19
+    }),
+    labels: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, opacity: 0.95
+    }),
+    street: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap, &copy; CARTO', maxZoom: 19, subdomains:'abcd'
+    })
+  };
+}
+
+function applyBasemap(mapObj){
+  const { map, layers, basemap } = mapObj;
+  if (basemap === 'sat'){
+    if(!map.hasLayer(layers.sat)) layers.sat.addTo(map);
+    if(!map.hasLayer(layers.labels)) layers.labels.addTo(map);
+    if(map.hasLayer(layers.street)) map.removeLayer(layers.street);
+  } else {
+    if(!map.hasLayer(layers.street)) layers.street.addTo(map);
+    if(map.hasLayer(layers.sat)) map.removeLayer(layers.sat);
+    if(map.hasLayer(layers.labels)) map.removeLayer(layers.labels);
+  }
+}
+
+function pinIcon(color, num){
+  const svg = `<svg width="30" height="40" viewBox="0 0 30 40" xmlns="http://www.w3.org/2000/svg">
+      <path d="M15 0C6.7 0 0 6.7 0 15c0 11.25 15 25 15 25s15-13.75 15-25C30 6.7 23.3 0 15 0z" fill="${color}" stroke="#fff" stroke-width="2"/>
+      <text x="15" y="17" text-anchor="middle" dominant-baseline="central" font-family="Fraunces, serif" font-weight="700" font-size="13" fill="#fff">${num}</text>
+    </svg>`;
+  return L.divIcon({ html: svg, className: '', iconSize: [30,40], iconAnchor: [15,38], popupAnchor: [0,-34] });
+}
+
+function buildDayLayer(day, color){
+  const group = L.layerGroup();
+  const pts = [];
+  let n = 0;
+  day.activities.forEach(a=>{
+    if(!a.lat) return;
+    n++;
+    pts.push([a.lat, a.lng]);
+    const marker = L.marker([a.lat, a.lng], { icon: pinIcon(color, n) });
+    const pop = `<div class="trip-pop">
+        <div class="tp-day">Day ${day.id} · stop ${n}</div>
+        <div class="tp-title">${a.title}</div>
+        <span class="tp-time">${a.time}</span>
+        ${a.loc?`<div class="tp-loc">${a.loc}</div>`:''}
+        ${a.cost?`<div class="tp-loc">${a.cost}</div>`:''}
+        ${a.note?`<div class="tp-note">${a.note}</div>`:''}
+      </div>`;
+    marker.bindPopup(pop, { className:'' });
+    group.addLayer(marker);
+  });
+  if (pts.length > 1){
+    group.addLayer(L.polyline(pts, { color, weight: 3, dashArray: '2,9', lineCap:'round', opacity:0.85 }));
+  }
+  return group;
+}
+
+/* --- Overview map: all days in a region, toggleable --- */
+const ov = { map:null, layers:null, dayGroups:{}, activeDays:{}, region:'jeju', basemap:'sat' };
+
+function mountOverviewMap(){
+  if (ov.map){ ov.map.remove(); ov.map = null; }
+  ov.map = L.map('overview-map', { zoomControl:true, scrollWheelZoom:false });
+  ov.layers = makeBaseLayers();
+  applyBasemap(ov);
+  ov.dayGroups = {};
+  DAYS.forEach((d,i)=>{
+    ov.dayGroups[d.id] = buildDayLayer(d, DAY_COLORS[i % DAY_COLORS.length]);
+    if (ov.activeDays[d.id] === undefined) ov.activeDays[d.id] = true;
+  });
+  setOverviewRegion(ov.region);
+  setTimeout(()=>{ if(ov.map) ov.map.invalidateSize(); }, 60);
+}
+
+function setOverviewRegion(region){
+  ov.region = region;
+  Object.values(ov.dayGroups).forEach(g=>{ if(ov.map.hasLayer(g)) ov.map.removeLayer(g); });
+  const dayList = DAYS.filter(d=>d.region===region);
+  const bounds = [];
+  dayList.forEach(d=>{
+    if (ov.activeDays[d.id]) ov.dayGroups[d.id].addTo(ov.map);
+    d.activities.forEach(a=>{ if(a.lat) bounds.push([a.lat,a.lng]); });
+  });
+  if (bounds.length) ov.map.fitBounds(bounds, { padding:[28,28] });
+  document.querySelectorAll('.ov-region-btn').forEach(b=>b.classList.toggle('active', b.dataset.region===region));
+  renderOverviewLegend(dayList);
+}
+
+function setOverviewBasemap(mode){
+  ov.basemap = mode;
+  applyBasemap(ov);
+  document.querySelectorAll('.ov-basemap-btn').forEach(b=>b.classList.toggle('active', b.dataset.base===mode));
+}
+
+function renderOverviewLegend(dayList){
+  const legend = document.getElementById('overview-map-legend');
+  if(!legend) return;
+  legend.innerHTML = '';
+  dayList.forEach(d=>{
+    const colorIdx = DAYS.findIndex(x=>x.id===d.id);
+    const row = document.createElement('label');
+    row.className = 'leg-row';
+    row.innerHTML = `<input type="checkbox" ${ov.activeDays[d.id]?'checked':''}><span class="swatch" style="background:${DAY_COLORS[colorIdx%DAY_COLORS.length]}"></span>D${d.id} — ${d.title}`;
+    legend.appendChild(row);
+    row.querySelector('input').addEventListener('change', (e)=>{
+      ov.activeDays[d.id] = e.target.checked;
+      if (e.target.checked) ov.dayGroups[d.id].addTo(ov.map);
+      else ov.map.removeLayer(ov.dayGroups[d.id]);
+    });
+  });
+}
+
+/* --- Per-day mini map: just that day's stops --- */
+const dm = { map:null, layers:null, basemap:'sat' };
+
+function mountDayMap(day, color){
+  if (dm.map){ dm.map.remove(); dm.map = null; }
+  dm.map = L.map('day-map', { zoomControl:true, scrollWheelZoom:false });
+  dm.layers = makeBaseLayers();
+  dm.basemap = 'sat';
+  applyBasemap(dm);
+  buildDayLayer(day, color).addTo(dm.map);
+  const bounds = day.activities.filter(a=>a.lat).map(a=>[a.lat,a.lng]);
+  if (bounds.length) dm.map.fitBounds(bounds, { padding:[22,22] });
+  setTimeout(()=>{ if(dm.map) dm.map.invalidateSize(); }, 60);
+}
+
+function setDayBasemap(mode){
+  dm.basemap = mode;
+  applyBasemap(dm);
+  document.querySelectorAll('.day-basemap-btn').forEach(b=>b.classList.toggle('active', b.dataset.base===mode));
+}
+
+function selectTab(tab){
+  [tabsLeft, tabsEl].forEach(container=>{
+    container.querySelectorAll('.ticket').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  });
+  viewOverview.classList.toggle('active', tab==='overview');
+  viewDay.classList.toggle('active', tab.startsWith('day-'));
+  if (tab==='overview'){ renderOverview(); }
+  else if (tab.startsWith('day-')){
+    const id = parseInt(tab.split('-')[1],10);
+    renderDay(DAYS.find(d=>d.id===id));
+  }
+}
+
+buildTabs();
+selectTab('overview');
+</script>
+</body>
+</html>
